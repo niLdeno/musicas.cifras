@@ -8,7 +8,7 @@
       "failureCount": 0,
       "averageDurationMs": 16.6,
       "isRunning": false,
-      "nextRun": "2026-12-19T17:48:56.047Z",
+      "nextRun": "2026-12-19T18:03:56.082Z",
       "lastStartedAt": "2026-12-19T17:48:56.059Z",
       "lastRun": "2026-12-19T17:48:56.065Z"
     },
@@ -23,14 +23,14 @@
       "lastRun": "2026-12-19T17:48:40.117Z"
     },
     "optimize": {
-      "runCount": 4,
-      "successCount": 4,
+      "runCount": 5,
+      "successCount": 5,
       "failureCount": 0,
-      "averageDurationMs": 13.25,
+      "averageDurationMs": 12.8,
       "isRunning": false,
       "nextRun": "2026-12-19T17:49:22.892Z",
-      "lastStartedAt": "2026-12-19T17:34:22.847Z",
-      "lastRun": "2026-12-19T17:34:22.863Z"
+      "lastStartedAt": "2026-12-19T17:49:22.892Z",
+      "lastRun": "2026-12-19T17:49:22.903Z"
     },
     "consolidate": {
       "runCount": 2,
@@ -175,5 +175,5 @@
       }
     ]
   },
-  "savedAt": "2026-12-19T17:48:56.066Z"
+  "savedAt": "2026-12-19T17:49:22.903Z"
 }
