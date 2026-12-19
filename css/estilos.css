@@ -34,6 +34,7 @@
   --largura-sequencia: 300px;
   --altura-visor-topo: 60px;
   --altura-visor-base: 60px;
+  --altura-ferramentas: 65px; /* barra de busca presa no topo (.ferramentas-fixas) */
   --recuo-inferior: env(safe-area-inset-bottom, 0px);
 }
 
@@ -333,6 +334,18 @@ textarea { min-height: 88px; padding: 12px 14px; resize: vertical; }
 .tabela-missa .col-momento { width: 26%; }
 .tabela-missa .col-autor { width: 26%; }
 .tabela-musicas .col-titulo { width: 36%; }
+/* Computador: linhas de altura igual. Texto longo termina em "…" e aparece
+   inteiro ao parar o mouse (title). O cabeçalho fica preso sob a busca. */
+@media (min-width: 821px) {
+  .tabela-musicas, .tabela-missa { table-layout: fixed; }
+  /* O título fica com o que sobra (e pode quebrar linha: é o dado principal). */
+  .tabela-musicas .col-titulo { width: auto; }
+  .tabela-musicas .col-autor { width: 20%; }
+  .tabela-musicas .col-momento { width: 20%; }
+  .tabela-musicas .col-origem { width: 148px; }
+  :is(.tabela-musicas, .tabela-missa) td:is(.col-autor, .col-momento, .col-origem) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabela-musicas thead th { position: sticky; top: var(--altura-ferramentas); z-index: 2; background: var(--bg-color); border-bottom: 0; box-shadow: inset 0 -1px var(--border); }
+}
 .linha-menu { position: relative; flex: none; width: max-content; }
 .linha-menu > .btn-icone { position: relative; z-index: 1; }
 
@@ -789,6 +802,125 @@ body:not(.tocando-repertorio) .so-repertorio { display: none; }
   .visor-nome { display: flex; align-items: baseline; gap: 12px; }
   .visor-nome h1 { flex: none; max-width: 60%; }
 }
+
+/* ============================================================================
+   COMPUTADOR E TABLET: menu grafite e conteúdo em painéis
+   Fundo cinza-claro; cada área (lista, detalhe, filtros, tabela) é um painel
+   branco com borda, para as áreas ficarem bem separadas. O celular continua
+   com as listas de ponta a ponta.
+   ============================================================================ */
+:root { --canvas: #f1f3f6; --sombra-painel: 0 1px 2px rgba(20, 24, 31, 0.05); }
+body.dark-mode { --canvas: #0d1014; --sombra-painel: none; }
+
+@media (min-width: 821px) {
+  body:not(.tocando) { --bg-color: var(--canvas); background: var(--canvas); }
+
+  /* Menu lateral grafite (no escuro, quase preto) */
+  .lateral {
+    --fundo-menu: #171b22;
+    background: var(--fundo-menu);
+    border-right-color: transparent;
+    color: #e9ecf1;
+  }
+  body.dark-mode .lateral { --fundo-menu: #080a0d; border-right-color: var(--border); }
+  .lateral .aba { color: #a9b1bf; }
+  .lateral .aba:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+  .lateral .aba-ativa, .lateral .aba-ativa:hover { background: rgba(255, 255, 255, 0.11); color: #fff; box-shadow: inset 3px 0 0 #7db4ff; }
+  .lateral .aba-ativa i { color: #9cc4ff; }
+  .lateral .aba-total, .lateral .hoje { color: #8a93a3; }
+  .lateral .conta { border-top-color: rgba(255, 255, 255, 0.1); }
+  .lateral .btn-conta:hover { background: rgba(255, 255, 255, 0.07); }
+  .lateral .btn-conta > i { color: #8a93a3; }
+  .lateral .avatar { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .lateral .menu { color: var(--text-main); }
+
+  /* Títulos das telas */
+  .cabecalho h1 { font-size: 1.5rem; font-weight: 700; }
+  .ferramentas-fixas { border-bottom-color: transparent; }
+
+  /* Painéis */
+  #acervo-cards, #minhas-cards, #lista-solicitacoes,
+  .tela-dupla .painel-lista, .tela-dupla .painel-detalhe {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--sombra-painel);
+  }
+  #acervo-cards:empty, #minhas-cards:empty, #lista-solicitacoes:empty { display: none; }
+  #acervo-cards, #minhas-cards, #lista-solicitacoes { margin-top: 16px; }
+
+  /* Repertórios: lista e detalhe lado a lado, cada um no seu painel */
+  .tela-dupla { gap: 16px; padding: 16px; }
+  .tela-dupla .painel-lista { padding: 0 10px 16px; }
+  .tela-dupla .painel-lista .cabecalho { padding: 10px 6px; }
+  .tela-dupla .painel-detalhe { padding: 4px 28px 32px; }
+
+  /* Dados do repertório em blocos */
+  .painel-detalhe .dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 4px 0 20px; padding: 0; border: 0; }
+  .painel-detalhe .dados > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+  .painel-detalhe .dados dt { margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.6875rem; font-weight: 600; }
+  .painel-detalhe .dados dd { font-size: 0.9375rem; font-weight: 600; }
+
+  /* Cabeçalho das tabelas: faixa cinza com rótulos em versalete */
+  .tabela th { height: 40px; background: var(--surface-2); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.6875rem; font-weight: 600; }
+  .tabela th button { text-transform: inherit; letter-spacing: inherit; font-size: inherit; }
+  .tabela thead th:first-child { border-top-left-radius: 8px; }
+  .tabela thead th:last-child { border-top-right-radius: 8px; }
+  /* Tabela de ponta a ponta no painel, com respiro nas laterais */
+  :is(#acervo-cards, #minhas-cards, #lista-solicitacoes) .tabela thead th:first-child { border-top-left-radius: 11px; }
+  :is(#acervo-cards, #minhas-cards, #lista-solicitacoes) .tabela thead th:last-child { border-top-right-radius: 11px; }
+  :is(#acervo-cards, #minhas-cards, #lista-solicitacoes) .tabela :is(th, td):first-child { padding-left: 18px; }
+  .tabela tbody tr:last-child td { border-bottom: 0; }
+  .tabela-musicas thead th { background: var(--surface-2); }
+}
+
+/* Tela larga: os momentos são uma coluna própria, também em painel */
+@media (min-width: 1280px) {
+  .acervo-grade { grid-template-columns: 252px minmax(0, 1fr); gap: 20px; }
+  .filtros {
+    top: calc(var(--altura-ferramentas) + 16px);
+    margin-top: 16px;
+    padding: 8px;
+    max-height: calc(100dvh - var(--altura-ferramentas) - 32px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--sombra-painel);
+  }
+}
+
+/* Tela muito larga: o conteúdo para de esticar, para o olho não se perder
+   entre o título e o tom. */
+@media (min-width: 821px) {
+  .tela:not(.tela-dupla) { max-width: 1280px; margin: 0 auto; }
+  .tela-dupla { max-width: 1520px; margin: 0 auto; }
+  /* Sem as colunas Momento e Versão, o autor ganha espaço */
+  .tabela-musicas.sem-momento.sem-versao .col-autor { width: 34%; }
+}
+
+/* Índice A–Z: pula até a letra na lista */
+.indice-letras { flex: 1 0 100%; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.indice-letras:empty { display: none; }
+.indice-letras :is(button, span) { flex: 1 0 auto; min-width: 26px; height: 28px; padding: 0 4px; border: 0; border-radius: 5px; background: none; font: 600 0.75rem/28px var(--font-ui); text-align: center; }
+.indice-letras button { color: var(--text-main); }
+.indice-letras button:hover { background: var(--primary-suave); color: var(--primary); }
+.indice-letras span { color: var(--text-muted); opacity: 0.4; }
+
+/* Divisor de letra dentro da tabela */
+.tabela tbody tr.divisor-letra { scroll-margin-top: calc(var(--altura-ferramentas) + 44px); }
+.tabela tbody tr.divisor-letra:hover { background: none; }
+.tabela .divisor-letra th { height: auto; padding: 14px 12px 4px 8px; background: none; border-bottom: 1px solid var(--border); color: var(--primary); font: 700 0.8125rem/1 var(--font-ui); letter-spacing: 0.04em; text-transform: none; }
+@media (min-width: 821px) {
+  :is(#acervo-cards, #minhas-cards) .tabela .divisor-letra th { padding-left: 18px; }
+}
+@media (max-width: 820px) {
+  .tabela tbody tr.divisor-letra { display: block; min-height: 0; padding: 0; scroll-margin-top: var(--altura-ferramentas); }
+  .tabela .divisor-letra th { display: block; padding-left: 0; }
+}
+
+/* O tom em destaque: o mesmo azul dos acordes */
+.tom { border-color: transparent; background: var(--primary-suave); color: var(--primary); }
+.btn-proxima .tom { background: none; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

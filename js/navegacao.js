@@ -22,9 +22,17 @@ function conectarSupabase(url, key) {
 // === TELAS ===
 const TELAS = ["repertorios", "acervo", "minhas-musicas", "dicionario", "solicitacoes"];
 
+// Nome de cada tela no endereço (#musicas): recarregar a página volta para ela.
+const ENDERECOS = {
+  repertorios: "repertorios", acervo: "musicas", "minhas-musicas": "minhas", dicionario: "acordes", solicitacoes: "pedidos",
+};
+const rolagemPorTela = {}; // cada aba volta para onde a pessoa estava
+
 function mudarAmbiente(ambiente) {
-  // Tocar na aba em que já se está volta do detalhe para a lista (celular).
-  if (ambiente === ambienteAtual) fecharDetalheRepertorio();
+  const mesmaTela = ambiente === ambienteAtual;
+  // Tocar na aba em que já se está volta do detalhe para a lista (celular) e sobe ao topo.
+  if (mesmaTela) fecharDetalheRepertorio();
+  else rolagemPorTela[ambienteAtual] = window.scrollY;
   ambienteAtual = ambiente;
   TELAS.forEach((t) => {
     const ativa = t === ambiente;
@@ -35,17 +43,38 @@ function mudarAmbiente(ambiente) {
     else aba.removeAttribute("aria-current");
   });
   atualizarTelaAtual();
-  window.scrollTo({ top: 0, behavior: "auto" });
+  // replaceState: trocar de aba não enche o botão "voltar" do aparelho.
+  history.replaceState(history.state, "", "#" + ENDERECOS[ambiente]);
+  window.scrollTo({ top: mesmaTela ? 0 : rolagemPorTela[ambiente] || 0, behavior: "auto" });
+}
+
+// Abre a tela que está no endereço (depois do login). Endereços que não são
+// de tela (ex.: o token do link de nova senha) são ignorados.
+function abrirTelaDoEndereco() {
+  const nome = location.hash.slice(1);
+  const ambiente = Object.keys(ENDERECOS).find((a) => ENDERECOS[a] === nome);
+  if (!ambiente || (ambiente === "solicitacoes" && !ehAdmin)) return;
+  mudarAmbiente(ambiente);
 }
 
 // Redesenha a lista da tela aberta (ex.: o tom mudou enquanto tocava).
 function atualizarTelaAtual() {
   if (ambienteAtual === "repertorios") renderizarTabelaRepertorios();
   else if (ambienteAtual === "minhas-musicas") filtrarMinhasMusicas();
+  else if (ambienteAtual === "dicionario" && dicionarioDesatualizado) renderizarTabelaDicionario();
   else if (ambienteAtual === "acervo" && acervoCarregado) {
     renderizarChipsMomento();
     filtrarAcervo();
   }
+}
+
+// O cabeçalho da tabela gruda logo abaixo da barra de busca: mede a altura
+// real da barra (muda com o índice A–Z e com a largura da tela).
+if ("ResizeObserver" in window) {
+  const medirBarra = new ResizeObserver((itens) => itens.forEach(({ target }) => {
+    if (target.offsetHeight) target.closest(".tela").style.setProperty("--altura-ferramentas", `${target.offsetHeight}px`);
+  }));
+  document.querySelectorAll(".ferramentas-fixas").forEach((barra) => medirBarra.observe(barra));
 }
 
 // === MENUS SUSPENSOS ===

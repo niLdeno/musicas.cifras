@@ -30,6 +30,7 @@ async function resolverPapel(email) {
   ehAdmin = false;
   ehMinisterio = false;
   meuMinisterio = null;
+  emailSessao = email || "";
   if (!email) return;
   if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
     ehAdmin = true;
@@ -50,6 +51,7 @@ async function resolverPapel(email) {
     ehMinisterio = true;
     meuMinisterio = data;
   } else {
+    emailSessao = "";
     await avisarStatusCadastro(email);
     await supabaseClient.auth.signOut();
   }
@@ -104,6 +106,8 @@ async function sair() {
   ehAdmin = false;
   ehMinisterio = false;
   meuMinisterio = null;
+  emailSessao = "";
+  limparCaches(); // num aparelho emprestado, nada fica para o próximo
   // Sem sessão o RLS não libera leitura nenhuma; limpa localmente em vez
   // de recarregar do banco.
   acervoGlobal = [];
@@ -222,11 +226,11 @@ async function confirmarNovaSenha() {
 // Recarrega todos os dados no contexto autenticado (permite gravar via
 // RLS) — usado após login, troca de senha e restauração de sessão.
 function carregarDadosAutenticados() {
+  carregarMinisterios(); // primeiro: os nomes aparecem já na cópia local das listas
   carregarAcervo();
   carregarRepertorios();
   carregarDicionario();
   carregarSolicitacoes();
-  carregarMinisterios();
   if (ehAdmin) carregarCadastrosPendentes();
 }
 
@@ -264,7 +268,10 @@ async function verificarSessaoEditor() {
     atualizarUIEditor();
     document.body.classList.remove("verificando-sessao");
   }
-  if (logado()) carregarDadosAutenticados();
+  if (logado()) {
+    carregarDadosAutenticados();
+    abrirTelaDoEndereco();
+  }
 }
 
 // =========================================
@@ -272,9 +279,12 @@ async function verificarSessaoEditor() {
 // =========================================
 async function carregarMinisterios() {
   if (!supabaseClient) { ministeriosGlobal = []; return; }
+  const copia = !ministeriosGlobal.length && lerCache("ministerios");
+  if (copia) ministeriosGlobal = copia;
   const { data, error } = await supabaseClient.from("ministerios").select("*").order("nome");
-  if (error) { mostrarToast("Erro ao carregar ministérios.", "erro"); return; }
+  if (error) { if (!copia) mostrarToast("Erro ao carregar ministérios.", "erro"); return; }
   ministeriosGlobal = data || [];
+  if (!gravarCache("ministerios", ministeriosGlobal) && copia) return; // nada mudou
   renderizarListaMinisterios();
   renderizarTabelaRepertorios();
   renderizarTabelaSolicitacoes();

@@ -71,8 +71,53 @@ const NOTAS = [
   "A#",
   "B",
 ];
+// Acorde inteiro, com as extensões da cifra brasileira: B7(4), C°, D7+, G6(9),
+// Em7(b5), Cadd9, F#m11/C#. Grupo 2 = o acorde.
 const regexAcorde =
-  /(^|[\s()[\]{}|-])([CDEFGAB][b#]?(?:m|maj|dim|aug|sus)?\d*M?(?:\/[CDEFGAB][b#]?)?)(?=[()\s[\]{}|-]|$)/g;
+  /(^|[\s()[\]{}|-])([CDEFGAB][b#]?(?:maj|min|dim|aug|sus|add|m|M|°|º|ø|\+|\d|\((?:[#b+-]?\d+[+-]?[/,]?)+\))*(?:\/[CDEFGAB][b#]?)?)(?=[()\s[\]{}|-]|$)/g;
+
+// === CÓPIA LOCAL DOS DADOS ===
+// Abre o app na hora com a última cópia e atualiza pela rede em seguida.
+// A cópia é de quem estava logado (e-mail) e é apagada ao sair.
+let emailSessao = "";
+const PREFIXO_CACHE = "gerecifras_cache_";
+
+function lerCache(nome) {
+  if (!emailSessao) return null;
+  try {
+    const c = JSON.parse(localStorage.getItem(PREFIXO_CACHE + nome) || "null");
+    return c && c.email === emailSessao.toLowerCase() && Array.isArray(c.dados) ? c.dados : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Devolve true quando os dados mudaram desde a última cópia (ou não havia cópia).
+function gravarCache(nome, dados) {
+  if (!emailSessao) return true;
+  const chave = PREFIXO_CACHE + nome;
+  const novo = JSON.stringify({ email: emailSessao.toLowerCase(), dados });
+  if (localStorage.getItem(chave) === novo) return false;
+  try {
+    localStorage.setItem(chave, novo);
+  } catch (e) {
+    localStorage.removeItem(chave); // sem espaço: segue sem cópia
+  }
+  return true;
+}
+
+function limparCaches() {
+  Object.keys(localStorage).filter((k) => k.startsWith(PREFIXO_CACHE)).forEach((k) => localStorage.removeItem(k));
+}
+
+// Ordem alfabética em português: um Collator é bem mais rápido que localeCompare(…, "pt-BR").
+const ordemPtBr = new Intl.Collator("pt-BR", { numeric: true });
+
+// Espera o usuário parar de digitar antes de redesenhar.
+function adiar(fn, ms = 150) {
+  let t = null;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
 
 // === TOAST ===
 function mostrarToast(mensagem, tipo = "info", duracao = 3200) {

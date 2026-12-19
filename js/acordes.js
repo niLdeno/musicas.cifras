@@ -342,13 +342,22 @@ async function salvarAcorde() {
 
 async function carregarDicionario() {
   if (!supabaseClient) return;
-  const { data } = await supabaseClient
+  const copia = !dicionarioGlobal.length && lerCache("acordes");
+  if (copia) { dicionarioGlobal = copia; renderizarTabelaDicionario(); }
+  const { data, error } = await supabaseClient
     .from("dicionario_acordes")
     .select("*")
     .order("nome");
+  if (error) return;
+  if (!gravarCache("acordes", data || []) && copia) return; // nada mudou
   dicionarioGlobal = data || [];
   renderizarTabelaDicionario();
 }
+
+// Centenas de diagramas: só desenha com a aba aberta; fora dela, anota
+// que precisa redesenhar quando a pessoa entrar (ver atualizarTelaAtual).
+let dicionarioDesatualizado = true;
+const debounceRenderizarDicionario = adiar(() => renderizarTabelaDicionario());
 
 // Os cadastrados pelos ministérios e os da biblioteca do app, sem repetir
 // os que a biblioteca também traz com nome em bemol (Bb = A#).
@@ -366,6 +375,8 @@ function escolherNotaDicionario(nota) {
 }
 
 function renderizarTabelaDicionario() {
+  if (ambienteAtual !== "dicionario") { dicionarioDesatualizado = true; return; }
+  dicionarioDesatualizado = false;
   const grade = document.getElementById("grade-dicionario");
   const termo = normalizarTexto(document.getElementById("dic-busca").value);
   const todos = nomesDosAcordes();
@@ -387,7 +398,7 @@ function renderizarTabelaDicionario() {
   const peso = (n) => (n.includes("/") ? 100 : 0) + n.length;
   grade.innerHTML = NOTAS.map((n) => {
     const grupo = nomes.filter((nome) => notaFundamental(nome) === n)
-      .sort((a, b) => peso(a) - peso(b) || a.localeCompare(b));
+      .sort((a, b) => peso(a) - peso(b) || ordemPtBr.compare(a, b));
     if (!grupo.length) return "";
     return `<section class="grupo-nota">
       <h2 class="grupo-titulo"><strong>${n}</strong> ${NOMES_NOTAS[n]} <span>${grupo.length}</span></h2>
@@ -399,25 +410,18 @@ function renderizarTabelaDicionario() {
 
 
 function abrirModalVisualizarAgrupado(nome) {
-  const variacoesSupabase = dicionarioGlobal.filter((a) => a.nome === nome);
+  // Pelo nome padrão: o modal de Asus4 também mostra o que foi cadastrado como A4.
+  const chave = chaveDoAcorde(nome);
+  const variacoesSupabase = dicionarioGlobal.filter((a) => chaveDoAcorde(a.nome) === chave);
 
-  // Formatos da biblioteca embutida (dicionario_br.js) - somados aos do Supabase,
+  // Formatos da biblioteca embutida - somados aos do Supabase,
   // sem duplicar um formato de violão que já exista igualzinho no banco.
   const jaExistentes = new Set(
-    variacoesSupabase
-      .filter((a) => a.instrumento !== "teclado")
-      .map((a) => JSON.stringify(a.posicoes || []))
+    variacoesSupabase.filter((a) => a.instrumento !== "teclado").map(chaveDaForma)
   );
-  let variacoesLocais = [];
-  if (typeof DICIONARIO_BRASIL !== "undefined" && DICIONARIO_BRASIL[nome]) {
-    const dados = DICIONARIO_BRASIL[nome];
-    const lista = (Array.isArray(dados) && typeof dados[0] === 'object' && dados[0] !== null)
-      ? dados
-      : (Array.isArray(dados) ? [{ posicoes: dados, dedos: null }] : []);
-    variacoesLocais = lista
-      .filter((f) => !jaExistentes.has(JSON.stringify(f.posicoes || [])))
-      .map((f) => ({ ...f, instrumento: "violao", _local: true }));
-  }
+  const variacoesLocais = formasLocaisViolao(nome)
+    .filter((f) => !jaExistentes.has(chaveDaForma(f)))
+    .map((f) => ({ ...f, instrumento: "violao", _local: true }));
 
   // Só o instrumento escolhido; se não houver nenhum formato dele, mostra o que existe.
   const todas = [...variacoesSupabase, ...variacoesLocais];
@@ -491,34 +495,35 @@ async function excluirAcordeUnico(id, nome) {
 }
 
 
-// Traz todas as variações daquele acorde em formato de Lista
+const chaveDaForma = (f) => JSON.stringify((f.posicoes || []).map(Number));
+
+// Formatos de violão cadastrados pelos ministérios, achados pelo nome padrão
+// (a cifra diz Bb9 e o cadastro diz A#9; a cifra diz A4 e o cadastro, Asus4).
+function formasCadastradasViolao(nome) {
+  const chave = chaveDoAcorde(nome);
+  return (dicionarioGlobal || [])
+    .filter((a) => a.instrumento !== "teclado" && chaveDoAcorde(a.nome) === chave)
+    .map((a) => ({ posicoes: a.posicoes, dedos: a.dedos, start_fret: a.start_fret, num_casas: a.num_casas }));
+}
+
+// Formatos da biblioteca do app; com baixo invertido (D/F#), também os montados
+// a partir do acorde sem o baixo, cadastrado ou da biblioteca.
+function formasLocaisViolao(nome) {
+  const proprias = formasDaBiblioteca(nome);
+  const partes = partesDoAcorde(nome);
+  if (!partes || !partes.baixo) return proprias;
+  const semBaixo = nome.slice(0, nome.lastIndexOf("/"));
+  const base = [...formasCadastradasViolao(semBaixo), ...formasDaBiblioteca(semBaixo)];
+  return [...proprias, ...formasComBaixo(base, partes.baixo, partes.raiz)];
+}
+
+// Todas as variações de violão de um acorde: as cadastradas primeiro, sem repetir.
 function obterTodasPosicoesAcorde(nomeAcorde) {
-  // 1. Formatos cadastrados no Supabase (ministérios/admin) - vêm primeiro,
-  //    pois foram adicionados manualmente e o instrumento marca "instrumento" (violao/teclado);
-  //    aqui só nos interessam os de violão, o teclado tem seu próprio gerador.
-  const acordeCustom = (dicionarioGlobal || [])
-    .filter((a) => a.nome === nomeAcorde && a.instrumento !== "teclado")
-    .map(a => ({ posicoes: a.posicoes, dedos: a.dedos, start_fret: a.start_fret, num_casas: a.num_casas }));
-
-  // 2. Formatos do dicionário local (dicionario_br.js) - biblioteca embutida no app
-  let acordeLocal = [];
-  if (typeof DICIONARIO_BRASIL !== "undefined" && DICIONARIO_BRASIL[nomeAcorde]) {
-    const dados = DICIONARIO_BRASIL[nomeAcorde];
-    if (Array.isArray(dados) && typeof dados[0] === 'object' && dados[0] !== null) {
-      acordeLocal = dados;
-    } else if (Array.isArray(dados)) {
-      // Retrocompatibilidade (formato antigo: array simples de casas, sem dedos)
-      acordeLocal = [{ posicoes: dados, dedos: null }];
-    }
-  }
-
-  // 3. Junta as duas listas, removendo duplicatas (mesmo array de "posicoes")
-  const combinado = [...acordeCustom, ...acordeLocal];
-  const vistos = new Set();
-  return combinado.filter((f) => {
-    const chave = JSON.stringify(f.posicoes || []);
-    if (vistos.has(chave)) return false;
-    vistos.add(chave);
+  const vistas = new Set();
+  return [...formasCadastradasViolao(nomeAcorde), ...formasLocaisViolao(nomeAcorde)].filter((f) => {
+    const chave = chaveDaForma(f);
+    if (vistas.has(chave)) return false;
+    vistas.add(chave);
     return true;
   });
 }

@@ -42,25 +42,33 @@
     { suf: "7(b9)", iv: [0, 4, 7, 10, 13] },
     { suf: "mmaj7", iv: [0, 3, 7, 11] },
     { suf: "7sus4", iv: [0, 5, 7, 10] },
+    { suf: "7(4)", iv: [0, 5, 7, 10] },
+    { suf: "7M(9)", iv: [0, 4, 7, 11, 14] },
+    { suf: "m7(9)", iv: [0, 3, 7, 10, 14] },
+    { suf: "6(9)", iv: [0, 4, 7, 9, 14] },
+    { suf: "m11", iv: [0, 3, 7, 10, 17] },
+    { suf: "11", iv: [0, 7, 10, 14, 17] },
     { suf: "maj7", iv: [0, 4, 7, 11] },
     { suf: "dim7", iv: [0, 3, 6, 9] },
     { suf: "sus4", iv: [0, 5, 7] },
     { suf: "sus2", iv: [0, 2, 7] },
     { suf: "7M", iv: [0, 4, 7, 11] },
     { suf: "7+", iv: [0, 4, 7, 11] },
-    { suf: "dim", iv: [0, 3, 6] },
+    // Na cifra brasileira, C° / Cdim é a tétrade diminuta — igual aos formatos do violão.
+    { suf: "dim", iv: [0, 3, 6, 9] },
     { suf: "aug", iv: [0, 4, 8] },
     { suf: "sus", iv: [0, 5, 7] },
     { suf: "m9", iv: [0, 3, 7, 14] },
     { suf: "m6", iv: [0, 3, 7, 9] },
     { suf: "m7", iv: [0, 3, 7, 10] },
     { suf: "m", iv: [0, 3, 7] },
-    { suf: "°", iv: [0, 3, 6] },
+    { suf: "°", iv: [0, 3, 6, 9] },
     { suf: "+", iv: [0, 4, 8] },
     { suf: "6", iv: [0, 4, 7, 9] },
     { suf: "9", iv: [0, 4, 7, 14] }, // add9 (sem 7ª) — uso mais comum no Brasil
     { suf: "7", iv: [0, 4, 7, 10] },
     { suf: "4", iv: [0, 5, 7] },
+    { suf: "2", iv: [0, 2, 7] },
     { suf: "", iv: [0, 4, 7] }, // maior
   ];
 
@@ -99,6 +107,8 @@
 
     let suf = nome.slice(mRoot[0].length);
     suf = suf.replace(/♭/g, "b").replace(/∅/g, "ø").replace(/º/g, "°");
+    // Mesmos sinônimos do violão (A4 = Asus4, D7+ = D7M…), definidos em js/formas-violao.js
+    if (typeof global.sufixoCanonicoAcorde === "function") suf = global.sufixoCanonicoAcorde(suf);
 
     const formula = acharFormula(suf);
     const iv = formula.iv;

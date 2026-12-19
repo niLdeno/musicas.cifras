@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-12-19T17:33:56.022Z",
+  "projectRoot": "C:\\Users\\Usuario\\Desktop\\musicas.cifras",
+  "structure": {
+    "hasPackageJson": false,
+    "hasTsConfig": false,
+    "hasClaudeConfig": true,
+    "hasClaudeFlow": true
+  },
+  "scannedAt": 1797701636022
+}

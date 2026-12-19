@@ -161,13 +161,24 @@ async function salvarMusica() {
 
 async function carregarAcervo() {
   if (!supabaseClient) return;
-  if (!acervoCarregado) mostrarSkeletons();
+  const copia = !acervoCarregado && lerCache("musicas");
+  if (copia) aplicarAcervo(copia);
+  else if (!acervoCarregado) mostrarSkeletons();
   const { data, error } = await supabaseClient
     .from("musicas")
     .select("*")
     .order("titulo");
-  if (error) { mostrarToast("Não deu para carregar as músicas. Verifique a internet.", "erro"); return; }
-  acervoGlobal = data || [];
+  if (error) {
+    mostrarToast(copia ? "Sem internet: mostrando a última cópia das músicas." : "Não deu para carregar as músicas. Verifique a internet.", "erro");
+    return;
+  }
+  // Igual à cópia já na tela: nada a redesenhar.
+  if (!gravarCache("musicas", data || []) && copia) return;
+  aplicarAcervo(data || []);
+}
+
+function aplicarAcervo(lista) {
+  acervoGlobal = lista;
   acervoCarregado = true;
   construirIndiceBusca();
   renderizarChipsMomento();
@@ -208,7 +219,7 @@ function renderizarAcervo(lista, containerId = "acervo-cards", countId = "acervo
   // A versão geral (sem ministério) vem primeiro e é a que abre ao tocar.
   Object.values(grupos).forEach((versoes) => versoes.sort((a, b) => !!a.ministerio_id - !!b.ministerio_id));
   const chaves = Object.keys(grupos).sort((a, b) =>
-    compararMusicas(grupos[a][0], grupos[b][0]) || a.localeCompare(b, "pt-BR"));
+    compararMusicas(grupos[a][0], grupos[b][0]) || ordemPtBr.compare(a, b));
   document.getElementById(countId).textContent = String(chaves.length);
 
   if (chaves.length === 0) {
@@ -216,35 +227,90 @@ function renderizarAcervo(lista, containerId = "acervo-cards", countId = "acervo
     container.innerHTML = busca
       ? `<div class="vazio"><p>Nada encontrado para “${escaparHtml(busca)}”.</p><small>Tente uma palavra do título ou um trecho da letra.</small></div>`
       : `<div class="vazio"><p>${containerId === "minhas-cards" ? "Você ainda não cadastrou músicas." : "Nenhuma música por aqui."}</p><small>Use “Nova música” para cadastrar a primeira.</small></div>`;
+    renderizarIndiceLetras(containerId, []);
     return;
   }
 
-  const linhas = chaves.map((key) => {
+  // Coluna vazia ou igual em todas as linhas não informa nada: some. A decisão
+  // olha o acervo inteiro, para as colunas não pularem enquanto se digita.
+  const { comMomento, comVersao } = colunasUteis();
+  const nCol = 4 + comMomento + comVersao;
+
+  // Em ordem de título, um divisor por letra e o índice A–Z para pular até ela.
+  const porLetra = ordemMusicas.coluna === "titulo";
+  const letras = [];
+  const linhas = [];
+  chaves.forEach((key) => {
     const versoes = grupos[key];
     const m = versoes[0];
     const { tituloLimpo, album } = extrairAlbumDoTitulo(m.titulo);
     const dono = getNomeDonoMusica(m);
     const origem = versoes.length > 1 ? `${versoes.length} versões` : dono !== "Admin" ? dono : "Geral";
 
-    return `<tr>
+    if (porLetra) {
+      const letra = letraInicial(tituloLimpo);
+      if (letra !== letras[letras.length - 1]) {
+        letras.push(letra);
+        linhas.push(`<tr class="divisor-letra" id="${containerId}-letra-${letra === "#" ? "num" : letra}"><th colspan="${nCol}" scope="colgroup">${letra}</th></tr>`);
+      }
+    }
+    linhas.push(`<tr>
       <td class="col-titulo"><button class="celula-abrir" onclick="tocarMusicaAvulsa(${m.id})">${escaparHtml(tituloLimpo)}</button>${album ? `<small>${escaparHtml(album)}</small>` : ""}</td>
-      <td class="col-autor">${escaparHtml(m.autor || "")}</td>
-      <td class="col-momento">${escaparHtml(m.momento_missa || "")}</td>
-      <td class="col-origem">${escaparHtml(origem)}</td>
+      <td class="col-autor" title="${escaparHtml(m.autor || "")}">${escaparHtml(m.autor || "")}</td>
+      ${comMomento ? `<td class="col-momento" title="${escaparHtml(m.momento_missa || "")}">${escaparHtml(m.momento_missa || "")}</td>` : ""}
+      ${comVersao ? `<td class="col-origem" title="${escaparHtml(origem)}">${escaparHtml(origem)}</td>` : ""}
       <td class="col-tom"><span class="tom">${escaparHtml(tomDaMusica(m) || "–")}</span></td>
       <td class="col-menu">${menuDaMusica(versoes)}</td>
-    </tr>`;
+    </tr>`);
   });
+  renderizarIndiceLetras(containerId, letras);
 
   const coluna = (chave, rotulo, classe) => {
     const ativa = ordemMusicas.coluna === chave;
     return `<th class="${classe}" ${ativa ? `aria-sort="${ordemMusicas.direcao > 0 ? "ascending" : "descending"}"` : ""}>
       <button onclick="ordenarMusicas('${chave}')">${rotulo}<i class="fa-solid ${ativa && ordemMusicas.direcao < 0 ? "fa-arrow-down" : "fa-arrow-up"}" aria-hidden="true"></i></button></th>`;
   };
-  container.innerHTML = `<table class="tabela tabela-musicas">
-    <thead><tr>${coluna("titulo", "Música", "col-titulo")}${coluna("autor", "Autor", "col-autor")}${coluna("momento", "Momento", "col-momento")}<th class="col-origem">Versão</th>${coluna("tom", "Tom", "col-tom")}<th class="col-menu"><span class="so-leitor">Ações</span></th></tr></thead>
+  container.innerHTML = `<table class="tabela tabela-musicas${comMomento ? "" : " sem-momento"}${comVersao ? "" : " sem-versao"}">
+    <thead><tr>${coluna("titulo", "Música", "col-titulo")}${coluna("autor", "Autor", "col-autor")}${comMomento ? coluna("momento", "Momento", "col-momento") : ""}${comVersao ? `<th class="col-origem">Versão</th>` : ""}${coluna("tom", "Tom", "col-tom")}<th class="col-menu"><span class="so-leitor">Ações</span></th></tr></thead>
     <tbody>${linhas.join("")}</tbody>
   </table>`;
+}
+
+// Há algum momento preenchido? Alguma música de ministério ou com mais de uma versão?
+function colunasUteis() {
+  const titulos = new Set();
+  let comVersao = false;
+  for (const m of acervoGlobal) {
+    const t = (m.titulo || "").trim().toLowerCase();
+    if (m.ministerio_id || titulos.has(t)) { comVersao = true; break; }
+    titulos.add(t);
+  }
+  return { comMomento: acervoGlobal.some((m) => (m.momento_missa || "").trim()), comVersao };
+}
+
+// Letra do índice: sem acento ("Ó Maria" fica em O); número ou símbolo vira "#".
+function letraInicial(titulo) {
+  const c = (titulo || "").trim().charAt(0).normalize("NFD").charAt(0).toUpperCase();
+  return /[A-Z]/.test(c) ? c : "#";
+}
+
+const INDICES_LETRAS = { "acervo-cards": "acervo-letras", "minhas-cards": "minhas-letras" };
+
+// Faixa A–Z: as letras que existem na lista levam até o divisor; as outras ficam apagadas.
+function renderizarIndiceLetras(containerId, letras) {
+  const indice = document.getElementById(INDICES_LETRAS[containerId]);
+  if (!indice) return;
+  if (letras.length < 2) { indice.innerHTML = ""; return; }
+  const presentes = new Set(letras);
+  const todas = [...(presentes.has("#") ? ["#"] : []), ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+  if (ordemMusicas.direcao < 0) todas.reverse();
+  indice.innerHTML = todas.map((l) => presentes.has(l)
+    ? `<button type="button" onclick="irParaLetra('${containerId}', '${l === "#" ? "num" : l}')">${l}</button>`
+    : `<span aria-hidden="true">${l}</span>`).join("");
+}
+
+function irParaLetra(containerId, letra) {
+  document.getElementById(`${containerId}-letra-${letra}`)?.scrollIntoView({ block: "start" });
 }
 
 // Ordem da tabela: vale para Músicas e Minhas músicas
@@ -257,7 +323,7 @@ function compararMusicas(a, b) {
   const valor = (m) => (coluna === "momento" ? m.momento_missa : m[coluna]) || "";
   const [va, vb] = [valor(a).trim(), valor(b).trim()];
   if (!va || !vb) return !va - !vb; // sem informação vai para o fim, nas duas direções
-  return direcao * (coluna === "momento" ? compararMomentos(va, vb) : va.localeCompare(vb, "pt-BR"));
+  return direcao * (coluna === "momento" ? compararMomentos(va, vb) : ordemPtBr.compare(va, vb));
 }
 
 function ordenarMusicas(coluna) {
@@ -267,15 +333,17 @@ function ordenarMusicas(coluna) {
 
 // ✨ Normaliza texto p/ busca: remove HTML, decodifica entidades,
 // junta linhas num único espaço e ignora acentos
+// Um só <textarea> para decodificar entidades (&amp; → &), sem criar um por chamada.
+const _decodificador = document.createElement("textarea");
+function decodificarEntidades(t) {
+  if (t.indexOf("&") === -1) return t;
+  _decodificador.innerHTML = t;
+  return _decodificador.value;
+}
+
 function normalizarTexto(str) {
   if (!str) return "";
-  let t = String(str).replace(/<[^>]+>/g, " ");
-  if (t.indexOf("&") !== -1) {
-    const ta = document.createElement("textarea");
-    ta.innerHTML = t;
-    t = ta.value;
-  }
-  return t
+  return decodificarEntidades(String(str).replace(/<[^>]+>/g, " "))
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -283,36 +351,7 @@ function normalizarTexto(str) {
     .trim();
 }
 
-// ✨ Extrai só as linhas de LETRA (descarta as de acorde), juntando-as
-// num fluxo contínuo — assim um trecho que está em linhas diferentes é encontrado
-function extrairLetraParaBusca(html) {
-  if (!html) return "";
-  let temp = String(html)
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|h[1-6]|li)>/gi, "\n")
-    .replace(/<[^>]+>/g, "");
-  if (temp.indexOf("&") !== -1) {
-    const ta = document.createElement("textarea");
-    ta.innerHTML = temp;
-    temp = ta.value;
-  }
-  const letras = [];
-  temp.split("\n").forEach((linha) => {
-    const texto = linha.trim();
-    if (!texto) return;
-    let m,
-      total = 0;
-    regexAcorde.lastIndex = 0;
-    while ((m = regexAcorde.exec(texto)) !== null) total += m[2].length;
-    const semEspaco = texto.replace(/\s/g, "");
-    const isAcorde = semEspaco.length > 0 && total / semEspaco.length > 0.4;
-    if (!isAcorde) letras.push(texto);
-  });
-  return letras.join(" ");
-}
-
-// ✨ Mesma extração/classificação linha a linha de extrairLetraParaBusca,
-// mas devolvendo cada linha (com espaçamento original) e seu tipo — usado
+// ✨ Separa a cifra em linhas, cada uma com o espaçamento original e o seu tipo (acorde ou letra) — usado
 // pelo diagnóstico de cifras com espaçamento colapsado (ver diagnosticarCifrasCorrompidas).
 function linhasClassificadasCifra(html) {
   if (!html) return [];
@@ -411,6 +450,7 @@ function salvarCorteManualAdmin() {
   const d = new Date(input.value);
   if (isNaN(d.getTime())) return mostrarToast("Data/hora inválida.", "erro");
   localStorage.setItem(CORTE_MANUAL_ADMIN_KEY, d.toISOString());
+  _corteManualAdmin = undefined;
   mostrarToast("Data salva.", "sucesso");
   if (ambienteAtual === "minhas-musicas") filtrarMinhasMusicas();
 }
@@ -418,6 +458,7 @@ function salvarCorteManualAdmin() {
 function limparCorteManualAdmin() {
   if (!exigirAdmin()) return;
   localStorage.removeItem(CORTE_MANUAL_ADMIN_KEY);
+  _corteManualAdmin = undefined;
   const input = document.getElementById("cfg-corte-manual-admin");
   if (input) input.value = paraDatetimeLocal(obterCorteManualAdmin());
   mostrarToast("Data restaurada para o padrão, 27/06/2026.", "sucesso");
@@ -453,12 +494,18 @@ function renderizarDiagnosticoOrigemMusicas() {
 }
 
 // ✨ Indexa cada música uma vez (no carregamento) p/ busca rápida e tolerante
+// A busca exige cada palavra em qualquer ordem, então basta o texto da cifra
+// uma vez: linhas viram espaços e marcas no meio da palavra (Espí<b>rito</b>)
+// somem sem separá-la.
+function textoIndexavel(m) {
+  const cifra = String(m.conteudo || "")
+    .replace(/<br\s*\/?>|<\/(p|div|h[1-6]|li)>/gi, " ")
+    .replace(/<[^>]+>/g, "");
+  return normalizarTexto(`${m.titulo || ""} ${m.autor || ""} ${m.momento_missa || ""} ${cifra}`);
+}
+
 function construirIndiceBusca() {
-  acervoGlobal.forEach((m) => {
-    m._busca = normalizarTexto(
-      `${m.titulo || ""} ${m.autor || ""} ${m.momento_missa || ""} ${extrairLetraParaBusca(m.conteudo)} ${m.conteudo || ""}`,
-    );
-  });
+  acervoGlobal.forEach((m) => { m._busca = textoIndexavel(m); });
 }
 
 // ✨ Compara um texto de busca (já normalizado) contra um alvo indexado.
@@ -473,9 +520,7 @@ function correspondeBusca(alvo, termoNormalizado) {
 }
 
 function textoBuscaMusica(m) {
-  return m._busca != null ? m._busca : normalizarTexto(
-    `${m.titulo || ""} ${m.autor || ""} ${m.momento_missa || ""} ${extrairLetraParaBusca(m.conteudo)} ${m.conteudo || ""}`,
-  );
+  return m._busca != null ? m._busca : (m._busca = textoIndexavel(m));
 }
 
 // ✨ O "Cérebro" da Busca Inteligente (título, autor, momento e letra entre linhas)
@@ -496,7 +541,7 @@ function compararMomentos(a, b) {
   if (ia !== -1 && ib !== -1) return ia - ib;
   if (ia !== -1) return -1;
   if (ib !== -1) return 1;
-  return a.localeCompare(b, "pt-BR");
+  return ordemPtBr.compare(a, b);
 }
 
 const SEM_MOMENTO = "Sem momento";
@@ -578,10 +623,14 @@ function debounceFiltrarAcervo() {
 const CORTE_MANUAL_ADMIN_KEY = "gerecifras_corte_manual_admin";
 const CORTE_MANUAL_ADMIN_PADRAO = "2026-06-27T23:59:59";
 
+// Lido uma vez e guardado: musicaEhMinha roda para cada música a cada redesenho.
+let _corteManualAdmin;
 function obterCorteManualAdmin() {
-  const iso = localStorage.getItem(CORTE_MANUAL_ADMIN_KEY) || CORTE_MANUAL_ADMIN_PADRAO;
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? null : d;
+  if (_corteManualAdmin === undefined) {
+    const d = new Date(localStorage.getItem(CORTE_MANUAL_ADMIN_KEY) || CORTE_MANUAL_ADMIN_PADRAO);
+    _corteManualAdmin = isNaN(d.getTime()) ? null : d;
+  }
+  return _corteManualAdmin;
 }
 
 function musicaEhManualAdmin(m) {

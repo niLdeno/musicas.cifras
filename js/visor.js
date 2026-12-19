@@ -713,11 +713,15 @@ function soltarTelaAcesa() {
 }
 
 // Girou o aparelho ou a fonte terminou de carregar: recalcula o encaixe.
+// Arrastar a borda da janela dispara dezenas de eventos: redesenha uma vez, no fim.
 let _larguraVisor = window.innerWidth;
+const _redesenharVisorAdiado = adiar(() => {
+  if (document.body.classList.contains("tocando")) renderizarTextoTransposto();
+});
 window.addEventListener("resize", () => {
   if (window.innerWidth === _larguraVisor) return; // a barra do navegador só muda a altura
   _larguraVisor = window.innerWidth;
-  if (document.body.classList.contains("tocando")) renderizarTextoTransposto();
+  _redesenharVisorAdiado();
 });
 document.fonts?.addEventListener("loadingdone", () => {
   if (document.body.classList.contains("tocando")) aplicarTamanhoFonte();

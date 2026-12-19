@@ -230,15 +230,35 @@ function formatarData(data_evento) {
 
 async function carregarRepertorios() {
   if (!supabaseClient) return;
+  const copia = !repertoriosCarregados && lerCache("repertorios");
+  if (copia) aplicarRepertorios(copia);
   const { data, error } = await supabaseClient
     .from("repertorios")
     .select("*")
     .order("created_at", { ascending: false });
-  if (error) { mostrarToast("Não deu para carregar os repertórios. Verifique a internet.", "erro"); return; }
-  repertoriosGlobal = data || [];
+  if (error) {
+    if (!copia) mostrarToast("Não deu para carregar os repertórios. Verifique a internet.", "erro");
+    return;
+  }
+  if (!gravarCache("repertorios", data || []) && copia) return; // nada mudou
+  aplicarRepertorios(data || []);
+}
+
+function aplicarRepertorios(lista) {
+  repertoriosGlobal = lista;
   repertoriosCarregados = true;
   renderizarTabelaRepertorios();
 }
+
+// Texto em que a busca procura: nome, data e dia litúrgico (calculado uma vez).
+function textoBuscaRepertorio(r) {
+  if (r._busca == null) {
+    r._busca = normalizarTexto(`${r.nome} ${formatarData(r.data_evento)} ${diaLiturgico(dataIso(r))?.nome || ""}`);
+  }
+  return r._busca;
+}
+
+const debounceRenderizarRepertorios = adiar(() => renderizarTabelaRepertorios());
 
 // Números ao lado de cada item do menu
 function atualizarTotais() {
@@ -272,7 +292,7 @@ function renderizarTabelaRepertorios() {
 
   const termo = normalizarTexto(document.getElementById("replista-busca").value);
   const lista = repertoriosGlobal.filter((r) => (!escolhido || (r.ministerio_id || "geral") === escolhido)
-    && correspondeBusca(normalizarTexto(`${r.nome} ${formatarData(r.data_evento)} ${diaLiturgico(dataIso(r))?.nome || ""}`), termo));
+    && correspondeBusca(textoBuscaRepertorio(r), termo));
   const { proximos, semData, anteriores } = separarRepertorios(lista);
 
   if (lista.length === 0) {
@@ -475,7 +495,7 @@ function dataPorExtenso(iso) {
 function separarRepertorios(lista) {
   const hoje = hojeIso();
   const proximos = lista.filter((r) => dataIso(r) >= hoje && dataIso(r))
-    .sort((a, b) => dataIso(a).localeCompare(dataIso(b)) || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+    .sort((a, b) => dataIso(a).localeCompare(dataIso(b)) || ordemPtBr.compare(a.nome, b.nome));
   const semData = lista.filter((r) => !dataIso(r));
   const anteriores = lista.filter((r) => dataIso(r) && dataIso(r) < hoje)
     .sort((a, b) => dataIso(b).localeCompare(dataIso(a)));
@@ -516,9 +536,9 @@ function detalheRepertorioHtml(rep) {
       <thead><tr><th class="col-numero">Nº</th><th class="col-momento">Momento</th><th>Música</th><th class="col-autor">Autor</th><th class="col-tom">Tom</th></tr></thead>
       <tbody>${musicas.map((m, i) => `<tr>
         <td class="col-numero">${i + 1}</td>
-        <td class="col-momento">${escaparHtml(m.momento_repertorio || "Sem momento")}</td>
+        <td class="col-momento" title="${escaparHtml(m.momento_repertorio || "")}">${escaparHtml(m.momento_repertorio || "Sem momento")}</td>
         <td class="col-titulo"><button class="celula-abrir" onclick="tocarRepertorio('${rep.id}', ${i})">${escaparHtml(extrairAlbumDoTitulo(m.titulo).tituloLimpo)}</button></td>
-        <td class="col-autor">${escaparHtml(m.autor || "")}</td>
+        <td class="col-autor" title="${escaparHtml(m.autor || "")}">${escaparHtml(m.autor || "")}</td>
         <td class="col-tom"><span class="tom">${escaparHtml(tomDaMusica(m) || "–")}</span></td>
       </tr>`).join("")}</tbody>
     </table>

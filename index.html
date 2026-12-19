@@ -14,15 +14,23 @@
     crossorigin="anonymous" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <!-- Ícones e fontes chegam sem travar a primeira pintura (media=print até carregar);
+       enquanto isso, o texto aparece na fonte do sistema. -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    media="print" onload="this.media='all'" />
   <!-- Cifras em Atkinson Hyperlegible Mono: desenhada para não confundir caracteres parecidos
        (b/6, 1/l, B/8) — o que importa ao ler um acorde de relance. -->
   <link
     href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400..800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="css/estilos.css?v=3" />
-  <script src="dicionario_br.js" defer></script>
-  <script src="dicionario_teclado.js?v=2" defer></script>
+    rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  </noscript>
+  <link rel="stylesheet" href="css/estilos.css?v=6" />
+  <script src="dicionario_br.js?v=2" defer></script>
+  <script src="js/formas-violao.js?v=1" defer></script>
+  <script src="dicionario_teclado.js?v=3" defer></script>
 </head>
 
 <body data-cor="verde" class="verificando-sessao">
@@ -119,7 +127,7 @@
           <div class="busca">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <input id="replista-busca" type="search" aria-label="Buscar repertórios" placeholder="Buscar repertório"
-              oninput="renderizarTabelaRepertorios(); atualizarBotaoLimpar('replista-busca', 'btn-limpar-busca-replista')" />
+              oninput="debounceRenderizarRepertorios(); atualizarBotaoLimpar('replista-busca', 'btn-limpar-busca-replista')" />
             <button class="busca-limpar" id="btn-limpar-busca-replista" aria-label="Limpar busca" onclick="limparBusca('replista-busca', 'btn-limpar-busca-replista', renderizarTabelaRepertorios)"
               style="display: none"><i class="fa-solid fa-xmark"></i></button>
           </div>
@@ -148,6 +156,7 @@
               style="display: none"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <select id="filtro-tom" aria-label="Filtrar por tom" onchange="filtrarAcervo()"></select>
+          <nav class="indice-letras" id="acervo-letras" aria-label="Ir para a letra"></nav>
       </div>
       <div class="acervo-grade">
         <div id="acervo-filtros" class="filtros" role="group" aria-label="Momento da missa"></div>
@@ -171,6 +180,7 @@
             <button class="busca-limpar" id="btn-limpar-busca-minhas" aria-label="Limpar busca" onclick="limparBusca('minhas-busca', 'btn-limpar-busca-minhas', filtrarMinhasMusicas)"
               style="display: none"><i class="fa-solid fa-xmark"></i></button>
           </div>
+          <nav class="indice-letras" id="minhas-letras" aria-label="Ir para a letra"></nav>
       </div>
       <div id="minhas-cards"></div>
     </section>
@@ -187,7 +197,7 @@
           <div class="busca">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <input id="dic-busca" type="search" aria-label="Buscar acorde" placeholder="D9, Am7, C/E"
-              oninput="renderizarTabelaDicionario(); atualizarBotaoLimpar('dic-busca', 'btn-limpar-busca-dic')" />
+              oninput="debounceRenderizarDicionario(); atualizarBotaoLimpar('dic-busca', 'btn-limpar-busca-dic')" />
             <button class="busca-limpar" id="btn-limpar-busca-dic" aria-label="Limpar busca" onclick="limparBusca('dic-busca', 'btn-limpar-busca-dic', renderizarTabelaDicionario)"
               style="display: none"><i class="fa-solid fa-xmark"></i></button>
           </div>
@@ -655,17 +665,17 @@
 
   <!-- Scripts clássicos compartilham o mesmo escopo global; base.js vem primeiro. -->
   <script src="js/liturgia.js?v=3"></script>
-  <script src="js/base.js?v=3"></script>
-  <script src="js/navegacao.js?v=3"></script>
+  <script src="js/base.js?v=5"></script>
+  <script src="js/navegacao.js?v=5"></script>
   <script src="js/editor.js?v=1"></script>
-  <script src="js/acesso.js?v=1"></script>
-  <script src="js/musicas.js?v=4"></script>
-  <script src="js/repertorios.js?v=4"></script>
+  <script src="js/acesso.js?v=2"></script>
+  <script src="js/musicas.js?v=6"></script>
+  <script src="js/repertorios.js?v=5"></script>
   <script src="js/solicitacoes.js?v=3"></script>
-  <script src="js/acordes.js?v=3"></script>
+  <script src="js/acordes.js?v=5"></script>
   <script src="js/diagramas.js?v=1"></script>
-  <script src="js/visor.js?v=5"></script>
-  <script src="js/inicio.js?v=2"></script>
+  <script src="js/visor.js?v=6"></script>
+  <script src="js/inicio.js?v=3"></script>
 </body>
 
 </html>

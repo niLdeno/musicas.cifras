@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-12-19T16:55:22.751Z",
+  "backedUp": true,
+  "backups": [
+    {
+      "backedUp": true,
+      "path": "C:\\Users\\Usuario\\Desktop\\musicas.cifras\\.swarm\\backups\\memory-2026-12-19T16-55-22-733Z.db",
+      "sizeBytes": 180224,
+      "rotatedAway": [],
+      "method": "native-online-backup",
+      "dbPath": "C:\\Users\\Usuario\\Desktop\\musicas.cifras\\.swarm\\memory.db"
+    },
+    {
+      "backedUp": false,
+      "skipped": "no-db",
+      "dbPath": "C:\\Users\\Usuario\\Desktop\\musicas.cifras\\.swarm\\agentdb-memory.db"
+    }
+  ],
+  "path": "C:\\Users\\Usuario\\Desktop\\musicas.cifras\\.swarm\\backups\\memory-2026-12-19T16-55-22-733Z.db",
+  "sizeBytes": 180224,
+  "rotatedAway": 0,
+  "method": "native-online-backup"
+}
