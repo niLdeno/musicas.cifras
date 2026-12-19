@@ -23,7 +23,7 @@ para **criar / editar / excluir** é preciso **entrar com uma senha**.
 2. Menu lateral: **Authentication → Users → Add user**.
 3. Preencha:
    - **Email:** `nildeno.aragao@gmail.com`
-     *(é o mesmo valor que está na constante `ADMIN_EMAIL` dentro do `index.html`.
+     *(é o mesmo valor que está na constante `ADMIN_EMAIL` dentro do `js/base.js`.
      Se quiser usar outro e-mail, troque nos dois lugares.)*
    - **Password:** a senha que você vai compartilhar **só com quem pode editar**.
    - ✅ Marque **Auto Confirm User** (assim não precisa confirmar e-mail).

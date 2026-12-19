@@ -34,6 +34,12 @@
     { suf: "ø", iv: [0, 3, 6, 10] },
     { suf: "m(maj7)", iv: [0, 3, 7, 11] },
     { suf: "m7m", iv: [0, 3, 7, 11] },
+    { suf: "m7M", iv: [0, 3, 7, 11] },
+    { suf: "7M(#5)", iv: [0, 4, 8, 11] },
+    { suf: "7(#5)", iv: [0, 4, 8, 10] },
+    { suf: "7(b5)", iv: [0, 4, 6, 10] },
+    { suf: "7(9)", iv: [0, 4, 7, 10, 14] },
+    { suf: "7(b9)", iv: [0, 4, 7, 10, 13] },
     { suf: "mmaj7", iv: [0, 3, 7, 11] },
     { suf: "7sus4", iv: [0, 5, 7, 10] },
     { suf: "maj7", iv: [0, 4, 7, 11] },
@@ -108,7 +114,8 @@
     }
 
     const nomes = tons.map((pc) => NOTAS_LABEL[pc]);
-    return { rootPc, tons, baixoPc, intervalos: iv, nomes, nome: nomeAcorde };
+    // exata: falso quando o sufixo não é conhecido e as notas são só aproximadas
+    return { rootPc, tons, baixoPc, intervalos: iv, nomes, nome: nomeAcorde, exata: formula.suf === suf.trim() };
   }
 
   // ---- Renderização do diagrama de piano (SVG) ----

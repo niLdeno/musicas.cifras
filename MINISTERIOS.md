@@ -226,7 +226,7 @@ create policy "admin decide cadastros"
 
 > Se o e-mail do administrador mudar no futuro, troque nos dois lugares:
 > aqui (todas as ocorrências de `nildeno.aragao@gmail.com`) e na constante
-> `ADMIN_EMAIL` dentro do `index.html`.
+> `ADMIN_EMAIL` dentro do `js/base.js`.
 
 ---
 
@@ -258,11 +258,11 @@ Agora existem **dois jeitos**:
 
 ### A) O próprio ministério se cadastra (recomendado)
 
-Na tela de login do sistema, o ministério clica em **"Cadastre seu
+Na tela de login do sistema, o ministério clica em **"Cadastrar
 ministério"**, preenche nome do ministério, nome/sobrenome do responsável,
 e-mail e senha, e envia. Isso já cria a conta de verdade no Supabase Auth,
 mas ela **não funciona ainda** — vira um pedido pendente que só você
-aprova. Você vê os pedidos em **Configurações → Ministérios → "Cadastros
+aprova. Você vê os pedidos em **Configurações → "Cadastros
 pendentes"**, pode ajustar o nome do ministério se quiser e clicar
 **Aprovar** (ou **Rejeitar**, com um motivo opcional). Aprovando, o
 ministério já consegue entrar na próxima tentativa.
@@ -389,8 +389,8 @@ create policy "escrita admin ou dono dicionario"
 
 - Quando um ministério cria ou ajusta uma música pela aba **Músicas**, o
   formulário é o mesmo de sempre, mas em vez de gravar direto no acervo, cria
-  uma solicitação em **Solicitações** com status "Pendente".
-- Você (admin) vê essas solicitações na aba **Solicitações**, com um aviso
+  uma solicitação em **Pedidos** com status "Pendente".
+- Você (admin) vê essas solicitações na aba **Pedidos**, com um aviso
   de quantas estão pendentes. Pode abrir cada uma, **editar qualquer campo**
   (corrigir tom, revisar a letra/cifra, etc.) e então:
   - **Aprovar** → publica no acervo (cria a música nova ou atualiza a
