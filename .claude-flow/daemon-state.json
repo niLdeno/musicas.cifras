@@ -3,14 +3,14 @@
   "startedAt": "2026-12-19T16:45:22.697Z",
   "workers": {
     "map": {
-      "runCount": 4,
-      "successCount": 4,
+      "runCount": 5,
+      "successCount": 5,
       "failureCount": 0,
-      "averageDurationMs": 19.25,
+      "averageDurationMs": 16.6,
       "isRunning": false,
       "nextRun": "2026-12-19T17:48:56.047Z",
-      "lastStartedAt": "2026-12-19T17:33:56.013Z",
-      "lastRun": "2026-12-19T17:33:56.027Z"
+      "lastStartedAt": "2026-12-19T17:48:56.059Z",
+      "lastRun": "2026-12-19T17:48:56.065Z"
     },
     "audit": {
       "runCount": 7,
@@ -18,7 +18,7 @@
       "failureCount": 0,
       "averageDurationMs": 25.142857142857142,
       "isRunning": false,
-      "nextRun": "2026-12-19T17:48:40.056Z",
+      "nextRun": "2026-12-19T17:58:40.251Z",
       "lastStartedAt": "2026-12-19T17:48:40.074Z",
       "lastRun": "2026-12-19T17:48:40.117Z"
     },
@@ -175,5 +175,5 @@
       }
     ]
   },
-  "savedAt": "2026-12-19T17:48:40.118Z"
+  "savedAt": "2026-12-19T17:48:56.066Z"
 }
